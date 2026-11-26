@@ -80,7 +80,11 @@
 #'   \code{auto_fix} and \code{error_on_fail} are both TRUE and fixes were
 #'   applied, \code{status_after_fix} gives the status of the re-check.
 #'   With \code{cleanup = TRUE} or \code{fresh = TRUE}, returns the list of
-#'   changes from \code{\link{sync_packages}} instead.
+#'   changes from \code{\link{sync_packages}} instead. A project without a
+#'   \file{DESCRIPTION} file yields \code{status = "fail"} with
+#'   \code{reason = "missing_description"}, and signals a
+#'   \code{zzrenvcheck_validation_failure} when \code{error_on_fail} is
+#'   TRUE.
 #'
 #' @section Auto-fix and installed versions:
 #' The check itself never inspects an installed library. When
@@ -159,9 +163,29 @@ check_packages <- function(strict = TRUE,
 
   path <- normalizePath(path, mustWork = FALSE)
 
+  # A project without DESCRIPTION cannot be validated. Report that as a
+  # failure, not a silent NULL: a CI gate must not pass when it checked
+  # nothing.
   if (!has_description(path)) {
     cli::cli_alert_danger("DESCRIPTION file not found at {.path {path}}")
-    return(invisible(NULL))
+    result <- list(
+      code_packages = character(0),
+      description_packages = character(0),
+      renv_packages = character(0),
+      missing_in_description = character(0),
+      missing_in_lock = character(0),
+      unused_in_description = character(0),
+      version_conflicts = NULL,
+      installable = character(0),
+      non_installable = character(0),
+      status = "fail",
+      reason = "missing_description"
+    )
+    if (error_on_fail) {
+      cli::cli_alert_danger("Validation failed.")
+      signal_validation_failure(result)
+    }
+    return(invisible(result))
   }
 
   dirs <- if (strict) STRICT_DIRS else STANDARD_DIRS

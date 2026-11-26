@@ -100,7 +100,11 @@ Invisibly returns a list with validation results. When
 \code{auto_fix} and \code{error_on_fail} are both TRUE and fixes were
 applied, \code{status_after_fix} gives the status of the re-check.
 With \code{cleanup = TRUE} or \code{fresh = TRUE}, returns the list of
-changes from \code{\link{sync_packages}} instead.
+changes from \code{\link{sync_packages}} instead. A project without a
+\file{DESCRIPTION} file yields \code{status = "fail"} with
+\code{reason = "missing_description"}, and signals a
+\code{zzrenvcheck_validation_failure} when \code{error_on_fail} is
+TRUE.
 }
 \description{
 Validates that all R packages used in code are properly declared in

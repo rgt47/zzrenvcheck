@@ -158,3 +158,23 @@ local({
   expect_true(any(grepl('not installed', msgs)),
               info = 'fallback is announced')
 })
+
+# A project without DESCRIPTION is a failed check, not a silent pass:
+# a CI gate must not succeed when it validated nothing.
+local({
+  d <- tempfile('nodesc')
+  dir.create(file.path(d, 'R'), recursive = TRUE)
+  writeLines('jsonlite::toJSON(1)', file.path(d, 'R', 'a.R'))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  expect_error(
+    suppressMessages(check_packages(path = d, strict = FALSE,
+                                    versions = FALSE, error_on_fail = TRUE)),
+    class = 'zzrenvcheck_validation_failure',
+    info = 'missing DESCRIPTION fails the gate when error_on_fail = TRUE'
+  )
+  res <- suppressMessages(check_packages(path = d, strict = FALSE,
+                                         versions = FALSE,
+                                         error_on_fail = FALSE))
+  expect_identical(res$status, 'fail',
+                   info = 'missing DESCRIPTION reports status fail')
+})
