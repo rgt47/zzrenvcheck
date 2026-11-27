@@ -2,6 +2,13 @@
 
 ## Bug fixes
 
+* **A missing DESCRIPTION now fails the check.** `check_packages()`
+  returned `invisible(NULL)` when the project had no `DESCRIPTION`,
+  even with `error_on_fail = TRUE`, so a CI gate passed on a project it
+  had not validated. It now returns `status = "fail"` with
+  `reason = "missing_description"` and signals
+  `zzrenvcheck_validation_failure` when `error_on_fail` is TRUE.
+
 * **The post-fix re-check now uses the caller's settings.** With
   `auto_fix = TRUE` and `error_on_fail = TRUE`, `check_packages()`
   re-checks the repaired files before deciding whether to fail. That
