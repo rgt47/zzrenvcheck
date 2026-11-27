@@ -40,3 +40,4 @@
 ^CODE_OF_CONDUCT\.md$
 ^CONTRIBUTING\.md$
 ^_pkgdown\.yml$
+^LICENSE\.md$
