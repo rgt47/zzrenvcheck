@@ -370,12 +370,23 @@ check_packages <- function(strict = TRUE,
 
   if (has_renv_lock(path) && length(missing_in_lock) > 0) {
     cli::cli_h2("Reproducibility Warning")
+    # missing_in_lock spans DESCRIPTION and code, so say which is which: a
+    # package used only in code (e.g. analysis/) is not "in DESCRIPTION".
+    lock_declared <- intersect(missing_in_lock, desc_packages)
+    lock_code_only <- setdiff(missing_in_lock, desc_packages)
     cli::cli_alert_danger(
-      paste0(
-        "Found {.strong {length(missing_in_lock)}} package{?s} in DESCRIPTION ",
-        "but not in renv.lock"
-      )
+      "Found {.strong {length(missing_in_lock)}} package{?s} not in renv.lock"
     )
+    if (length(lock_declared) > 0) {
+      cli::cli_alert_info(
+        "{length(lock_declared)} declared in DESCRIPTION: {.pkg {lock_declared}}"
+      )
+    }
+    if (length(lock_code_only) > 0) {
+      cli::cli_alert_info(
+        "{length(lock_code_only)} used in code only: {.pkg {lock_code_only}}"
+      )
+    }
 
     if (validate_sources && auto_fix) {
       validation_result <- handle_auto_fix_lock_with_validation(
@@ -818,7 +829,7 @@ show_manual_fix_lock_instructions <- function(packages) {
   cli::cli_code("make r")
   pkg_vector <- format_r_vector(packages)
   cli::cli_code(paste0("install.packages(", pkg_vector, ")"))
-  cli::cli_code("q()  # Auto-snapshot on exit")
+  cli::cli_code("renv::snapshot()  # then review the renv.lock diff")
 }
 
 #' Format R Vector

@@ -1,3 +1,18 @@
+# zzrenvcheck (development version)
+
+## Bug fixes
+
+* **The lockfile warning says where each package came from.** It read
+  'Found N packages in DESCRIPTION but not in renv.lock' for every
+  package missing from the lockfile, including those used only in code
+  (for example in `analysis/`), which are not in DESCRIPTION. It now
+  gives the total and lists the declared and the code-only packages
+  separately.
+* **The manual fix advice no longer relies on an auto-snapshot exit
+  hook.** It ended with `q()  # Auto-snapshot on exit`, which zzcollab
+  no longer does by default. It now says to run `renv::snapshot()` and
+  review the `renv.lock` diff.
+
 # zzrenvcheck 0.11.0
 
 ## New features
