@@ -131,7 +131,9 @@ Invisibly returns a list with validation results. When `auto_fix` and
 gives the status of the re-check. With `cleanup = TRUE` or
 `fresh = TRUE`, returns the list of changes from
 [`sync_packages`](https://rgt47.github.io/zzrenvcheck/reference/sync_packages.md)
-instead.
+instead. A project without a `DESCRIPTION` file yields `status = "fail"`
+with `reason = "missing_description"`, and signals a
+`zzrenvcheck_validation_failure` when `error_on_fail` is TRUE.
 
 ## Details
 

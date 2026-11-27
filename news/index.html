@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">zzrenvcheck</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,15 +37,22 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="zzrenvcheck-development-version">zzrenvcheck (development version)<a class="anchor" aria-label="anchor" href="#zzrenvcheck-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.11.0" id="zzrenvcheck-0110">zzrenvcheck 0.11.0<a class="anchor" aria-label="anchor" href="#zzrenvcheck-0110"></a></h2>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="new-features-0-11-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-11-0"></a></h3>
 <ul><li>
-<strong>The post-fix re-check now uses the caller’s settings.</strong> With <code>auto_fix = TRUE</code> and <code>error_on_fail = TRUE</code>, <code><a href="../reference/check_packages.html">check_packages()</a></code> re-checks the repaired files before deciding whether to fail. That re-check dropped <code>compendium</code>, <code>skip_image_pkgs</code>, and <code>image</code>, so it ran with <code>compendium = "auto"</code> and no image-package exemption. A fix that succeeded under the caller’s rules could then fail the gate, for example by requiring a <code>scripts/</code>-only package in DESCRIPTION under an explicit <code>compendium = TRUE</code>, or by flagging packages that <code>skip_image_pkgs = TRUE</code> had exempted. The re-check now forwards all three arguments.</li>
-<li>
-<strong><code>cleanup = TRUE</code> now honors <code>error_on_fail</code> and the caller’s settings.</strong> <code>check_packages(cleanup = TRUE)</code> returned the result of <code><a href="../reference/sync_packages.html">sync_packages()</a></code> directly, forwarding only <code>strict</code>, <code>path</code>, and <code>verbose</code>. It never signaled a failure, so a CI step using <code>cleanup = TRUE</code> had no gate, and because <code>error_on_fail</code> defaults to <code>!interactive()</code> this applied to every <code>Rscript</code> cleanup call. It also ignored <code>transitive</code>, <code>skip_image_pkgs</code>, and <code>image</code>. The sync now receives those three arguments, and with <code>error_on_fail = TRUE</code> the synced files are re-checked with the same <code>strict</code>, <code>compendium</code>, <code>versions</code>, <code>skip_image_pkgs</code>, and <code>image</code> settings. An error of class <code>zzrenvcheck_validation_failure</code> is raised only if issues remain, for example a version conflict, which the sync does not repair. A non-interactive cleanup run that previously succeeded can now fail.</li>
-<li>
-<strong>Documentation regenerated.</strong> <code>man/check_packages.Rd</code> and <code>man/sync_packages.Rd</code> now document <code>skip_image_pkgs</code> and <code>image</code>, which removes the <code>R CMD check</code> codoc WARNING.</li>
+<strong><code>skip_image_pkgs</code> and <code>image</code> arguments.</strong> With <code>check_packages(skip_image_pkgs = TRUE)</code>, packages already installed in the project’s Docker image (outside the renv project library) are excluded from both the DESCRIPTION and the <code>renv.lock</code> checks, and so are never added by <code>auto_fix</code>; they are pinned by the image digest instead. <code>image</code> names the image to query (default <code>basename(path)</code>, the zzcollab <code>PACKAGE_NAME</code> convention). Requires Docker and a built image.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="breaking-changes-0-11-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-11-0"></a></h3>
+<ul><li>A project without a <code>DESCRIPTION</code> now fails the check (see below), and a non-interactive <code>cleanup = TRUE</code> run can now fail. Scripts that relied on either passing should pass <code>error_on_fail = FALSE</code> or, as zzcollab does for a bare compendium, skip the check when there is no <code>DESCRIPTION</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-11-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-11-0"></a></h3>
+<ul><li><p><strong>A missing DESCRIPTION now fails the check.</strong> <code><a href="../reference/check_packages.html">check_packages()</a></code> returned <code>invisible(NULL)</code> when the project had no <code>DESCRIPTION</code>, even with <code>error_on_fail = TRUE</code>, so a CI gate passed on a project it had not validated. It now returns <code>status = "fail"</code> with <code>reason = "missing_description"</code> and signals <code>zzrenvcheck_validation_failure</code> when <code>error_on_fail</code> is TRUE.</p></li>
+<li><p><strong>The post-fix re-check now uses the caller’s settings.</strong> With <code>auto_fix = TRUE</code> and <code>error_on_fail = TRUE</code>, <code><a href="../reference/check_packages.html">check_packages()</a></code> re-checks the repaired files before deciding whether to fail. That re-check dropped <code>compendium</code>, <code>skip_image_pkgs</code>, and <code>image</code>, so it ran with <code>compendium = "auto"</code> and no image-package exemption. A fix that succeeded under the caller’s rules could then fail the gate, for example by requiring a <code>scripts/</code>-only package in DESCRIPTION under an explicit <code>compendium = TRUE</code>, or by flagging packages that <code>skip_image_pkgs = TRUE</code> had exempted. The re-check now forwards all three arguments.</p></li>
+<li><p><strong><code>cleanup = TRUE</code> now honors <code>error_on_fail</code> and the caller’s settings.</strong> <code>check_packages(cleanup = TRUE)</code> returned the result of <code><a href="../reference/sync_packages.html">sync_packages()</a></code> directly, forwarding only <code>strict</code>, <code>path</code>, and <code>verbose</code>. It never signaled a failure, so a CI step using <code>cleanup = TRUE</code> had no gate, and because <code>error_on_fail</code> defaults to <code>!interactive()</code> this applied to every <code>Rscript</code> cleanup call. It also ignored <code>transitive</code>, <code>skip_image_pkgs</code>, and <code>image</code>. The sync now receives those three arguments, and with <code>error_on_fail = TRUE</code> the synced files are re-checked with the same <code>strict</code>, <code>compendium</code>, <code>versions</code>, <code>skip_image_pkgs</code>, and <code>image</code> settings. An error of class <code>zzrenvcheck_validation_failure</code> is raised only if issues remain, for example a version conflict, which the sync does not repair. A non-interactive cleanup run that previously succeeded can now fail.</p></li>
+<li><p><strong>Documentation regenerated.</strong> <code>man/check_packages.Rd</code> and <code>man/sync_packages.Rd</code> now document <code>skip_image_pkgs</code> and <code>image</code>, which removes the <code>R CMD check</code> codoc WARNING.</p></li>
 </ul></div>
 </div>
     <div class="section level2">

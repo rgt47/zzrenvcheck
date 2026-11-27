@@ -418,7 +418,7 @@ check_packages(verbose = FALSE)
 
 ## Development Status
 
-**Version**: 0.10.0 (Development; not on CRAN)
+**Version**: 0.11.0 (not on CRAN)
 
 **Implemented**:
 

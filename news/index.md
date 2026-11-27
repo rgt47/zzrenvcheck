@@ -1,8 +1,35 @@
 # Changelog
 
-## zzrenvcheck (development version)
+## zzrenvcheck 0.11.0
+
+### New features
+
+- **`skip_image_pkgs` and `image` arguments.** With
+  `check_packages(skip_image_pkgs = TRUE)`, packages already installed
+  in the project’s Docker image (outside the renv project library) are
+  excluded from both the DESCRIPTION and the `renv.lock` checks, and so
+  are never added by `auto_fix`; they are pinned by the image digest
+  instead. `image` names the image to query (default `basename(path)`,
+  the zzcollab `PACKAGE_NAME` convention). Requires Docker and a built
+  image.
+
+### Breaking changes
+
+- A project without a `DESCRIPTION` now fails the check (see below), and
+  a non-interactive `cleanup = TRUE` run can now fail. Scripts that
+  relied on either passing should pass `error_on_fail = FALSE` or, as
+  zzcollab does for a bare compendium, skip the check when there is no
+  `DESCRIPTION`.
 
 ### Bug fixes
+
+- **A missing DESCRIPTION now fails the check.**
+  [`check_packages()`](https://rgt47.github.io/zzrenvcheck/reference/check_packages.md)
+  returned `invisible(NULL)` when the project had no `DESCRIPTION`, even
+  with `error_on_fail = TRUE`, so a CI gate passed on a project it had
+  not validated. It now returns `status = "fail"` with
+  `reason = "missing_description"` and signals
+  `zzrenvcheck_validation_failure` when `error_on_fail` is TRUE.
 
 - **The post-fix re-check now uses the caller’s settings.** With
   `auto_fix = TRUE` and `error_on_fail = TRUE`,
@@ -15,6 +42,7 @@
   explicit `compendium = TRUE`, or by flagging packages that
   `skip_image_pkgs = TRUE` had exempted. The re-check now forwards all
   three arguments.
+
 - **`cleanup = TRUE` now honors `error_on_fail` and the caller’s
   settings.** `check_packages(cleanup = TRUE)` returned the result of
   [`sync_packages()`](https://rgt47.github.io/zzrenvcheck/reference/sync_packages.md)
@@ -29,6 +57,7 @@
   `zzrenvcheck_validation_failure` is raised only if issues remain, for
   example a version conflict, which the sync does not repair. A
   non-interactive cleanup run that previously succeeded can now fail.
+
 - **Documentation regenerated.** `man/check_packages.Rd` and
   `man/sync_packages.Rd` now document `skip_image_pkgs` and `image`,
   which removes the `R CMD check` codoc WARNING.
