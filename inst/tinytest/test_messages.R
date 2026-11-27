@@ -43,7 +43,9 @@ local({
 
 # The manual fix advice no longer relies on an auto-snapshot exit hook.
 local({
-  out <- collect_messages(show_manual_fix_lock_instructions('yaml'))
+  out <- collect_messages(
+    zzrenvcheck:::show_manual_fix_lock_instructions('yaml')
+  )
   expect_true(grepl('renv::snapshot()', out, fixed = TRUE),
               info = 'advice says to snapshot explicitly')
   expect_false(grepl('Auto-snapshot', out, fixed = TRUE),
