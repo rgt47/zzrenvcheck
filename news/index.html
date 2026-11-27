@@ -37,6 +37,16 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="zzrenvcheck-development-version">zzrenvcheck (development version)<a class="anchor" aria-label="anchor" href="#zzrenvcheck-development-version"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>
+<strong>The lockfile warning says where each package came from.</strong> It read ‘Found N packages in DESCRIPTION but not in renv.lock’ for every package missing from the lockfile, including those used only in code (for example in <code>analysis/</code>), which are not in DESCRIPTION. It now gives the total and lists the declared and the code-only packages separately.</li>
+<li>
+<strong>The manual fix advice no longer relies on an auto-snapshot exit hook.</strong> It ended with <code><a href="https://rdrr.io/r/base/quit.html" class="external-link">q()  # Auto-snapshot on exit</a></code>, which zzcollab no longer does by default. It now says to run <code><a href="https://rstudio.github.io/renv/reference/snapshot.html" class="external-link">renv::snapshot()</a></code> and review the <code>renv.lock</code> diff.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.11.0" id="zzrenvcheck-0110">zzrenvcheck 0.11.0<a class="anchor" aria-label="anchor" href="#zzrenvcheck-0110"></a></h2>
 <div class="section level3">
 <h3 id="new-features-0-11-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-11-0"></a></h3>
