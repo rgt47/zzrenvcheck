@@ -1,4 +1,23 @@
-# zzrenvcheck (development version)
+# zzrenvcheck 0.11.0
+
+## New features
+
+* **`skip_image_pkgs` and `image` arguments.** With
+  `check_packages(skip_image_pkgs = TRUE)`, packages already installed in
+  the project's Docker image (outside the renv project library) are
+  excluded from both the DESCRIPTION and the `renv.lock` checks, and so
+  are never added by `auto_fix`; they are pinned by the image digest
+  instead. `image` names the image to query (default `basename(path)`,
+  the zzcollab `PACKAGE_NAME` convention). Requires Docker and a built
+  image.
+
+## Breaking changes
+
+* A project without a `DESCRIPTION` now fails the check (see below), and
+  a non-interactive `cleanup = TRUE` run can now fail. Scripts that
+  relied on either passing should pass `error_on_fail = FALSE` or, as
+  zzcollab does for a bare compendium, skip the check when there is no
+  `DESCRIPTION`.
 
 ## Bug fixes
 
