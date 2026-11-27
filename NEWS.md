@@ -1,4 +1,4 @@
-# zzrenvcheck (development version)
+# zzrenvcheck 0.11.1
 
 ## Bug fixes
 
