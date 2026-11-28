@@ -123,6 +123,10 @@ extract_code_package_versions <- function(dirs = c("R", "scripts", "analysis"),
       next
     }
 
+    # As for plain references: a pin written in R Markdown / Quarto prose,
+    # such as `pak('pkg@1.0')` in an explanation, is not an install.
+    lines <- mask_non_code_chunks(lines, file)
+
     if (skip_comments) {
       is_roxygen <- grepl("^\\s*#'", lines)
       is_comment <- grepl("^\\s*#", lines) & !is_roxygen
@@ -401,6 +405,13 @@ extract_packages_from_file <- function(file, skip_comments = TRUE) {
 #' \\texttt in a methods description, or install instructions) from being
 #' counted as code dependencies.
 #'
+#' A chunk that is never evaluated is also blanked: one whose header carries
+#' \code{eval=FALSE} (or \code{eval=F}), or whose leading \code{#|} options
+#' include \code{eval: false}. Such code is shown, not run, and
+#' \code{renv::dependencies()} skips it too. Only a literal false counts; an
+#' expression, a variable, or a document-level \code{execute:} default is
+#' treated as evaluated, so the scan errs toward reporting a dependency.
+#'
 #' @param lines Character vector of file lines.
 #' @param file Character. File path (used only for its extension).
 #' @return Character vector the same length as \code{lines}; non-code lines are
@@ -417,12 +428,21 @@ mask_non_code_chunks <- function(lines, file) {
   open <- grepl("^\\s*`{3,}\\s*\\{[rR][ ,}]", lines, perl = TRUE)
   # A chunk closes with a bare fence line.
   close <- grepl("^\\s*`{3,}\\s*$", lines, perl = TRUE)
+  header_eval_false <- grepl("[{ ,]eval\\s*=\\s*(FALSE|F)\\s*[,}]",
+                             lines, perl = TRUE)
+  yaml_opt <- grepl("^\\s*#\\|", lines, perl = TRUE)
+  yaml_eval_false <- grepl("^\\s*#\\|\\s*eval\\s*:\\s*false\\s*$",
+                           lines, perl = TRUE)
 
   out <- character(length(lines))
   in_chunk <- FALSE
+  skip_chunk <- FALSE
+  in_options <- FALSE
   for (i in seq_along(lines)) {
     if (!in_chunk && open[i]) {
       in_chunk <- TRUE
+      skip_chunk <- header_eval_false[i]
+      in_options <- TRUE
       next
     }
     if (in_chunk && close[i]) {
@@ -430,7 +450,17 @@ mask_non_code_chunks <- function(lines, file) {
       next
     }
     if (in_chunk) {
-      out[i] <- lines[i]
+      # Quarto chunk options are the run of '#|' lines at the top.
+      if (in_options && yaml_opt[i]) {
+        if (yaml_eval_false[i]) {
+          skip_chunk <- TRUE
+        }
+        next
+      }
+      in_options <- FALSE
+      if (!skip_chunk) {
+        out[i] <- lines[i]
+      }
     } else {
       # Prose line: keep only inline `r ...` code spans, drop the rest.
       inline <- regmatches(
@@ -459,7 +489,7 @@ extract_library_calls <- function(lines) {
   # requiring the call to close immediately after the name.
   pattern <- "library\\s*\\(\\s*['\"]?([a-zA-Z][a-zA-Z0-9.]*)['\"]?\\s*[,)]"
 
-  matches <- regmatches(lines, gregexpr(pattern, lines, perl = TRUE))
+  matches <- code_matches(lines, pattern)
 
   # Extract package names from matches
   pkgs <- character(0)
@@ -485,7 +515,7 @@ extract_require_calls <- function(lines) {
   # trailing arguments such as require(pkg, quietly = TRUE).
   pattern <- "require\\s*\\(\\s*['\"]?([a-zA-Z][a-zA-Z0-9.]*)['\"]?\\s*[,)]"
 
-  matches <- regmatches(lines, gregexpr(pattern, lines, perl = TRUE))
+  matches <- code_matches(lines, pattern)
 
   # Extract package names from matches
   pkgs <- character(0)
@@ -583,6 +613,43 @@ mask_strings_and_comments <- function(lines) {
   }, character(1), USE.NAMES = FALSE)
 }
 
+#' Match a Call Pattern Outside Strings and Comments
+#'
+#' Like \code{regmatches(lines, gregexpr(pattern, lines))}, but keeps only
+#' matches that begin in code. A call such as \code{library("pkg")} quotes its
+#' argument, so the line cannot be masked before matching; instead each match
+#' is kept when its first character survives
+#' \code{\link{mask_strings_and_comments}}, which blanks string contents and
+#' comments without changing the line's length. This drops a call written
+#' inside a string, e.g. \code{cat("library(pkg)\\n", file = f)}, or inside a
+#' trailing comment.
+#'
+#' @param lines Character vector of code lines.
+#' @param pattern Perl regular expression; its match must start at the call
+#'   name.
+#' @return List of character vectors, one per line, as
+#'   \code{regmatches()} returns.
+#' @keywords internal
+code_matches <- function(lines, pattern) {
+  # Roxygen lines (#') hold example code, which was always scanned; drop the
+  # marker, keeping the line length, so the comment mask does not blank them.
+  masked <- mask_strings_and_comments(
+    sub("^(\\s*)#'", "\\1  ", lines, perl = TRUE)
+  )
+  pos <- gregexpr(pattern, lines, perl = TRUE)
+  m <- regmatches(lines, pos)
+  for (i in seq_along(lines)) {
+    starts <- pos[[i]]
+    if (starts[1] == -1L) {
+      next
+    }
+    in_code <- substring(masked[i], starts, starts) ==
+      substring(lines[i], starts, starts)
+    m[[i]] <- m[[i]][in_code]
+  }
+  m
+}
+
 #' Extract requireNamespace() and loadNamespace() Calls
 #'
 #' These are the standard idioms for using an optional dependency, the
@@ -599,7 +666,7 @@ mask_strings_and_comments <- function(lines) {
 extract_namespace_load_calls <- function(lines) {
   pattern <- paste0("(?:requireNamespace|loadNamespace)\\s*\\(\\s*",
                     "['\"]([a-zA-Z][a-zA-Z0-9.]*)['\"]")
-  m <- regmatches(lines, gregexpr(pattern, lines, perl = TRUE))
+  m <- code_matches(lines, pattern)
   pkgs <- character(0)
   for (mv in m) {
     if (length(mv) > 0 && mv[1] != "") {
