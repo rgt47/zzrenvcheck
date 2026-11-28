@@ -27,3 +27,13 @@ mask_non_code_chunks(lines, file)
 
 Character vector the same length as `lines`; non-code lines are empty
 strings.
+
+## Details
+
+A chunk that is never evaluated is also blanked: one whose header
+carries `eval=FALSE` (or `eval=F`), or whose leading `#|` options
+include `eval: false`. Such code is shown, not run, and
+[`renv::dependencies()`](https://rstudio.github.io/renv/reference/dependencies.html)
+skips it too. Only a literal false counts; an expression, a variable, or
+a document-level `execute:` default is treated as evaluated, so the scan
+errs toward reporting a dependency.

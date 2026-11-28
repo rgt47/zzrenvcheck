@@ -1,5 +1,30 @@
 # Changelog
 
+## zzrenvcheck 0.11.2
+
+### Bug fixes
+
+- **Code that never runs is no longer a dependency.** An R Markdown or
+  Quarto chunk with `#| eval: false`, or `eval=FALSE` in its header, was
+  scanned like any other, so a teaching example such as
+  `usethis::create_package()` failed the gate. Such chunks are now
+  skipped, as
+  [`renv::dependencies()`](https://rstudio.github.io/renv/reference/dependencies.html)
+  skips them. Only a literal false counts; `!expr`, variables, and a
+  document-level `execute:` default are treated as evaluated.
+- **[`library()`](https://rdrr.io/r/base/library.html),
+  [`require()`](https://rdrr.io/r/base/library.html), and
+  [`requireNamespace()`](https://rdrr.io/r/base/ns-load.html) inside a
+  string or a trailing comment are no longer calls.** Code that writes a
+  script, such as `cat('library(pkg)\n', file = f)`, reported `pkg` as a
+  dependency. Quoted arguments of real calls, such as
+  [`library("pkg")`](https://rdrr.io/r/base/library.html), are still
+  read, as are roxygen example lines.
+- **Version pins in R Markdown and Quarto prose are ignored.** The pin
+  scan did not mask prose as the name scan does, so an inline span such
+  as `` `pak('survival@3.5-8')` `` in an explanation reported a version
+  conflict with `renv.lock`.
+
 ## zzrenvcheck 0.11.1
 
 ### Bug fixes

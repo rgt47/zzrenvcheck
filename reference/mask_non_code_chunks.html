@@ -17,7 +17,7 @@ counted as code dependencies."><meta property="og:image" content="https://rgt47.
 
     <a class="navbar-brand me-2" href="../index.html">zzrenvcheck</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,6 +77,15 @@ counted as code dependencies.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Character vector the same length as <code>lines</code>; non-code lines are
 empty strings.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A chunk that is never evaluated is also blanked: one whose header carries
+<code>eval=FALSE</code> (or <code>eval=F</code>), or whose leading <code>#|</code> options
+include <code>eval: false</code>. Such code is shown, not run, and
+<code><a href="https://rstudio.github.io/renv/reference/dependencies.html" class="external-link">renv::dependencies()</a></code> skips it too. Only a literal false counts; an
+expression, a variable, or a document-level <code>execute:</code> default is
+treated as evaluated, so the scan errs toward reporting a dependency.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
