@@ -125,6 +125,78 @@ local({
   unlink(d, recursive = TRUE)
 })
 
+# library()/require()/requireNamespace() inside a string or a trailing
+# comment are not calls; quoted arguments of real calls are still read
+local({
+  lines <- c(
+    "cat('library(sandwich)\\n', file = f)",
+    "x <- c('library(rix)', 'require(boot)')",
+    'y <- 1  # library(gone)',
+    'msg <- "requireNamespace(\'nope\')"',
+    'library("tidyr")',
+    "suppressMessages(library('ggplot2'))",
+    "if (requireNamespace('withr', quietly = TRUE)) z <- 1",
+    "#' library(roxyex)"
+  )
+  lib <- zzrenvcheck:::extract_library_calls(lines)
+  req <- zzrenvcheck:::extract_require_calls(lines)
+  nsl <- zzrenvcheck:::extract_namespace_load_calls(lines)
+  expect_false('sandwich' %in% lib, info = 'library() in cat() string ignored')
+  expect_false('rix' %in% lib, info = 'library() in c() string ignored')
+  expect_false('boot' %in% req, info = 'require() in string ignored')
+  expect_false('gone' %in% lib, info = 'library() in trailing comment ignored')
+  expect_false('nope' %in% nsl, info = 'requireNamespace() in string ignored')
+  expect_true('tidyr' %in% lib, info = 'library("tidyr") still found')
+  expect_true('ggplot2' %in% lib, info = 'nested library() still found')
+  expect_true('withr' %in% nsl, info = "requireNamespace('withr') found")
+  expect_true('roxyex' %in% lib, info = 'roxygen example library() found')
+})
+
+# A chunk that is never evaluated is not a dependency; one that is, is
+local({
+  d <- tempfile('evl'); dir.create(file.path(d, 'analysis'), recursive = TRUE)
+  writeLines(c(
+    '```{r}', '#| label: shown', '#| eval: false',
+    'usethis::use_r("a")', 'library(devtools)', '```',
+    '```{r skel, eval=FALSE}', 'library(pkgdown)', '```',
+    '```{r, eval = F, echo = TRUE}', 'library(rixlike)', '```',
+    '```{r}', '#| label: runs', '#| echo: false',
+    'library(dplyr)', '```',
+    '```{r, eval=TRUE}', 'library(tidyr)', '```',
+    '```{r}', '#| eval: !expr params$run', 'library(glue)', '```',
+    '```{r}', 'x <- 1', '#| eval: false', 'library(stringr)', '```'
+  ), file.path(d, 'analysis', 'report.qmd'))
+  pkgs <- zzrenvcheck:::clean_package_names(
+    extract_code_packages(dirs = 'analysis', path = d))
+  expect_false('usethis' %in% pkgs, info = '#| eval: false chunk skipped (::)')
+  expect_false('devtools' %in% pkgs, info = '#| eval: false chunk skipped')
+  expect_false('pkgdown' %in% pkgs, info = 'eval=FALSE header skipped')
+  expect_false('rixlike' %in% pkgs, info = 'eval = F header skipped')
+  expect_true('dplyr' %in% pkgs, info = 'chunk with other options scanned')
+  expect_true('tidyr' %in% pkgs, info = 'eval=TRUE chunk scanned')
+  expect_true('glue' %in% pkgs, info = '!expr eval treated as evaluated')
+  expect_true('stringr' %in% pkgs,
+              info = '#| eval: false after code is not an option line')
+  unlink(d, recursive = TRUE)
+})
+
+# Version pins in Rmd/Quarto prose are ignored; pins in chunks still count
+local({
+  d <- tempfile('pin'); dir.create(file.path(d, 'analysis'), recursive = TRUE)
+  writeLines(c(
+    'Pin with `pak(\'survival@3.5-8\')` or',
+    '`remotes::install_version(\'rang\', \'0.3.0\')`.',
+    '```{r}', "pak::pak('dplyr@1.1.4')", '```',
+    '```{r}', '#| eval: false', "pak::pak('tidyr@1.3.1')", '```'
+  ), file.path(d, 'analysis', 'report.qmd'))
+  pins <- extract_code_package_versions(dirs = 'analysis', path = d)
+  expect_false('survival' %in% pins$package, info = 'prose pak() pin ignored')
+  expect_false('rang' %in% pins$package, info = 'prose install_version ignored')
+  expect_true('dplyr' %in% pins$package, info = 'chunk pin still found')
+  expect_false('tidyr' %in% pins$package, info = 'eval: false pin ignored')
+  unlink(d, recursive = TRUE)
+})
+
 # .renvignore excludes listed sources from the scan
 local({
   d <- tempfile('ign'); dir.create(file.path(d, 'analysis'), recursive = TRUE)

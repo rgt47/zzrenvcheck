@@ -23,4 +23,12 @@ in markdown or LaTeX prose (for example a namespaced call written inside
 \\texttt in a methods description, or install instructions) from being
 counted as code dependencies.
 }
+\details{
+A chunk that is never evaluated is also blanked: one whose header carries
+\code{eval=FALSE} (or \code{eval=F}), or whose leading \code{#|} options
+include \code{eval: false}. Such code is shown, not run, and
+\code{renv::dependencies()} skips it too. Only a literal false counts; an
+expression, a variable, or a document-level \code{execute:} default is
+treated as evaluated, so the scan errs toward reporting a dependency.
+}
 \keyword{internal}
